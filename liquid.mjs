@@ -6,7 +6,7 @@
 //
 // Optically it is the card's glass from before: Hyalite's refraction profile (Snell's law through a squircle bevel,
 // with the card's thickness, bevel, slope, shade and rim) computed into a small table the shader reads by depth;
-// a 9px frost applied before the bend; the card's tint, rim lines and drop shadow.
+// a heavy frost (about 28px) applied before the bend; the card's tint, rim lines and drop shadow.
 //
 // A transparent WebGL2 canvas sits between the drawings and the text. It draws only glass (and shadows); everywhere
 // else the page shows through, so the drawing player, its transitions and the text are untouched. Under the glass
@@ -111,6 +111,7 @@ uniform int uN;
 uniform float uK, uBevel, uProfN, uProfDepth, uEdge;
 uniform vec2 uLight;       // towards the light, screen space (y down)
 uniform vec3 uBump;        // the cursor's swell inside the glass: x, y, amount
+uniform float uThick;      // how white the frosted panels are (0..1)
 uniform float uRimFrost;   // the frosted panels' rim is as clear as the bubbles, frosting over toward the inside
 uniform vec2 uTintY;       // the card's top and height, for its tint gradient
 uniform vec2 uCardR;       // the card's text edge and right edge: past the text it turns to the bubbles' glass
@@ -196,7 +197,8 @@ void main() {
   vec3 col = frost > .995 ? blurred : mix(sceneAt(ps), blurred, frost);   // fully frosted: the sharp backdrop never shows
   float ty = clamp((p.y - uTintY.x) / uTintY.y, 0., 1.);               // the card's --glass tint: .30 → .19 → .25
   float tint = ty < .45 ? mix(.30, .19, ty / .45) : mix(.19, .25, (ty - .45) / .55);
-  col = mix(col, vec3(1.), tint * mix(.4, 1., frost) * (1. - .45 * side));
+  tint = mix(tint, uThick, smoothstep(.9, .98, frost));                 // the frosted panels are thick: mostly white, so text reads over any drawing
+  col = mix(col, vec3(1.), tint * mix(.4, 1., frost) * (1. - .3 * side));
   float e = pe.g, f = dot(g, uLight);                                  // Hyalite's edge light; only the lit half follows the light
   if (e > 0.) e *= max(0., f) * .78 + max(0., -f) * .30;
   col = e > 0. ? mix(col, vec3(1.), min(e, 1.)) : mix(col, vec3(0.), min(-e, 1.));
@@ -229,6 +231,7 @@ class Body {
   }
   settled(tol = 2) { return ['x', 'y', 'w', 'h'].every(k => Math.abs(this.t[k] - this.c[k]) < tol) && Math.abs(this.v.w) < 5; }
 }
+const THICK = .72;                                                        // the panels' white: thick frost, the drawing is a faint tone behind the text
 const CARD_FROST = .98;                                                   // a touch of the drawing shows through, as in the bubbles
 const PANEL_R = 36;                                                      // the frosted panels' corner radius (style.css matches)
 const rectBody = (r, radius = PANEL_R) => ({x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w / 2, h: r.h / 2, r: radius});
@@ -367,7 +370,7 @@ function render() {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, E.paper);
   uploadInk();
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, E.ink);
-  // the frost: the background, blurred (9px). It is soft anyway, so with the drawing playing at 60 fps it is refreshed at
+  // the frost: the background, blurred (about 28px, so the drawing is only a soft tone under the text). It is soft anyway, so with the drawing playing at 60 fps it is refreshed at
   // most 30 times a second (the sharp drawing under clear glass still takes every frame)
   const nowMs = performance.now();
   if (sceneDirty && nowMs - lastFrost < 30) { sceneDirty = false; frostOwed = true; }
@@ -377,9 +380,11 @@ function render() {
     common(E.scene, E.a.w, E.a.h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, E.a.f); gl.viewport(0, 0, E.a.w, E.a.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.useProgram(E.blur.p); gl.uniform1i(E.blur.u.uSrc, 2); gl.activeTexture(gl.TEXTURE2);
-    // half resolution; the kernel is ~2 steps wide, and it runs twice (so the steps stay small and thin ink stays smooth)
+    // half resolution; the kernel is ~2 steps wide. It runs four times, the later runs with wider steps: by then the
+    // image is already smooth, so the gaps between taps do not show and thin ink stays smooth
     const k = P.blur / 2 / 2 * 1.25 / Math.SQRT2;
-    for (const [src, dst, step] of [[E.a, E.b, [k, 0]], [E.b, E.a, [0, k]], [E.a, E.b, [k, 0]], [E.b, E.a, [0, k]]]) {
+    const runs = [1, 1, 2, 3.2].flatMap(m => [[E.a, E.b, [k * m, 0]], [E.b, E.a, [0, k * m]]]);
+    for (const [src, dst, step] of runs) {
       gl.bindTexture(gl.TEXTURE_2D, src.t); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, dst.w, dst.h);
       gl.uniform2f(E.blur.u.uStep, step[0] / src.w, step[1] / src.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -406,7 +411,7 @@ function render() {
   gl.uniform2f(u.uTintY, L.card.y, L.card.h); gl.uniform2f(u.uCardR, L.textR, L.card.x + L.card.w);
   gl.uniform1i(u.uCard, bodies.values().next().value === card && card.c.w > .3 ? 1 : 0);
   const a = P.light * Math.PI / 180; gl.uniform2f(u.uLight, Math.sin(a), -Math.cos(a));
-  gl.uniform3f(u.uBump, bump.x, bump.y, bump.a); gl.uniform1f(u.uRimFrost, DROP_FROST);
+  gl.uniform3f(u.uBump, bump.x, bump.y, bump.a); gl.uniform1f(u.uRimFrost, DROP_FROST); gl.uniform1f(u.uThick, THICK);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   // overlapping quads compute the same value twice and simply overwrite it (no blending)

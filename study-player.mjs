@@ -1,11 +1,14 @@
 const STUDY_IDS = ['pendulum', 'strandbeest', 'fivebar', 'planar-arm'];
 const WIDE_QUERY = '(min-width: 1040px)';
+const RATE = 2;                                                     // the drawings play at twice the speed they were rendered at
 
 export function createStudyPlayer({ host, video, still, manifest, win = window, doc = document, calm = true }) {
   const studies = STUDY_IDS.map(id => manifest.find(study => study.id === id)).filter(Boolean);
   if (!host || !video || !still || studies.length !== STUDY_IDS.length) return null;
 
   video.muted = true;
+  video.defaultPlaybackRate = RATE;                                  // load() resets playbackRate to this
+  video.playbackRate = RATE;
   video.playsInline = true;
   video.classList.add('study-motion');
   still.classList.add('study-still');
@@ -91,6 +94,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
   };
   const playSelected = token => {
     if (token !== generation || hidden || !wide || current < 0 || !ready) return;
+    video.playbackRate = RATE;
     const attempt = video.play();
     if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {
       if (token === generation) showStill(studies[current], true);

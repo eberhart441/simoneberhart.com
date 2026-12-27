@@ -1,5 +1,5 @@
 <article class="report">
-<div class="abstract"><p>I've spent a bit over two years trying to drive a six-axis robot arm with one motor. The early versions moved, but making the clutches small, strong, and quick enough has been a longer fight than I expected. I'm still building it. I don't have torque or cycle-time figures worth publishing yet. I'm building it into a product and plan to raise money for it.</p></div>
+<div class="abstract"><p>I've spent a bit over two years trying to drive a six-axis robot arm with one motor. The early versions moved, but making the clutches small, strong, and quick enough has been a longer fight than I expected. I'm still building it. I don't have torque or cycle-time figures worth publishing yet. It turned into Open Dimension, which is where I'm building it into a product.</p></div>
 
 <h2><span>1</span>Mechanism</h2>
 <p>A conventional robot arm puts a motor at each joint. I put one motor on a shared drive shaft, then use clutches to connect that shaft to whichever joint needs to move. Engage a clutch, drive the motor, disengage it, and select another axis.</p>
@@ -30,6 +30,5 @@
 <p>The control software is written. The harder part now is getting it to behave consistently with the current mechanical design.</p>
 
 <h2><span>4</span>Next</h2>
-<p>Originally I was designing the whole arm around this transmission. That meant building a robot just to test one mechanism, which got old. I'm now working on an add-on for Universal Robots arms instead. The robot handles arm positioning; my module handles the hand. The plan is to keep the motors, encoders, and electronics in a common housing, then swap passive, cable-driven hands onto it. A clutch interface connects the new hand to the drive shafts.</p>
-<p>I want to get a working prototype mounted on a Universal Robots arm before raising money. First I need to see how reliably the clutches engage, how much torque gets through, and whether swapping hands is actually as useful as I think it will be.</p>
+<p>This arm is where Open Dimension started. The work continues there, on task-specific robots built for a single job.</p>
 </article>

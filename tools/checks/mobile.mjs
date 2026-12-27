@@ -91,7 +91,7 @@ export default async function ({baseUrl, launch}) {
     });
 
     await scenario('the sheet dims and locks the page', async (page, ok) => {
-      await page.evaluate(() => scrollTo(0, 400)); await page.waitForTimeout(300);
+      await page.evaluate(() => document.querySelector('[data-item=baja-sensor]').scrollIntoView({block: 'center'})); await page.waitForTimeout(300);
       const before = await page.evaluate(() => scrollY);
       await page.touchscreen.tap(...await centre(page, '[data-item=baja-sensor] p')); await sheetShown(page);
       const open = await page.evaluate(() => ({overflow: getComputedStyle(document.documentElement).overflow, scrim: +getComputedStyle(document.querySelector('.sheet-scrim')).opacity, y: scrollY}));
@@ -163,12 +163,12 @@ export default async function ({baseUrl, launch}) {
     }, {context: {viewport: {width: 600, height: 800}}, scrollbars: true});
 
     await scenario('the page looks finished', async (page, ok) => {
-      const s = await page.evaluate(() => { const m = getComputedStyle(document.querySelector('main')), c = document.querySelector('.contact').getBoundingClientRect(), p = document.querySelector('#projects').getBoundingClientRect();
+      const s = await page.evaluate(() => { const m = getComputedStyle(document.querySelector('main')), c = document.querySelector('.contact').getBoundingClientRect(), p = document.querySelector('#company').getBoundingClientRect();   // the first heading after the header
         return {bg: getComputedStyle(document.documentElement).backgroundColor, radius: m.borderTopLeftRadius, margin: m.marginLeft, gapToProjects: Math.round(p.top - c.bottom),
           viewport: document.querySelector('meta[name=viewport]').content, theme: [...document.querySelectorAll('meta[name=theme-color]')].map(e => e.content + '|' + (e.media || '')).join(' ')}; });
       ok(s.bg === 'rgb(220, 225, 217)', 'the page behind the card should be sage', s);
       ok(s.radius === '28px' && s.margin === '8px', 'the card should be tighter: 28px corners, 8px margin', s);
-      ok(s.gapToProjects <= 64, 'the space above "Projects" should be tighter', s);
+      ok(s.gapToProjects <= 64, 'the space above the first section should be tighter', s);
       ok(/viewport-fit=cover/.test(s.viewport), 'the page should cover the whole screen so safe areas can be respected', s);
     });
   } finally { await Promise.all([browser.close(), withScrollbars.close()]); }

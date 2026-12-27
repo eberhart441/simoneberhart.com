@@ -11,7 +11,7 @@
       "Three versions: servo-based, then solenoids I designed myself, then off-the-shelf solenoids.",
       "Designed the PCB that drives the solenoids and wrote the firmware.",
       "Control software is partly done.",
-      "Next up: turning it into an end effector for Universal Robots arms, instead of building a whole arm."
+      "Next up: this work continues at Open Dimension, on robots built for one job each."
     ],
     "tools": [
       "KiCad",
@@ -157,10 +157,9 @@
     "title": "D.A. Design LLC",
     "dates": "since 2025",
     "role": "Founder · Woodbridge, CT",
-    "summary": "I started D.A. Design to have a company behind the projects I was already building. Right now it's mainly robotics mechanisms and prototypes, with the goal of turning some of them into products.",
+    "summary": "I started D.A. Design to have a company behind the projects I was already building. It was mainly robotics mechanisms and prototypes.",
     "points": [
-      "Filed four provisional patent applications covering solenoid designs, magnet arrangements, slip-based limit detection and end-effector identification, and the trading model.",
-      "Developing the shared-actuation transmission as a modular tool for Universal Robots arms."
+      "Filed four provisional patent applications covering solenoid designs, magnet arrangements, slip-based limit detection and end-effector identification, and the trading model."
     ],
     "tools": []
   },

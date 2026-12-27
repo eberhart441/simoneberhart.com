@@ -7,7 +7,7 @@
   const view = card.querySelector('.view'), content = card.querySelector('.content');
   const wide = matchMedia('(min-width: 1040px)');
   // Hyalite.js (MIT): no colour fringing, no saturation pass, one displacement pass, for speed
-  const GLASS = {bevel: 40, thickness: 70, blur: 6, dispersion: 0, sat: 1, smooth: 0, shade: .368, rim: 1.2, edge: .36, staticLighting:true,
+  const GLASS = {bevel: 40, thickness: 70, blur: 18, dispersion: 0, sat: 1, smooth: 0, shade: .368, rim: 1.2, edge: .36, staticLighting:true,
                  light: -140, settle: 150};
   window.SimonGlass = GLASS;                                        // shared with bubble.mjs
   let framed = false, ratio = 1;

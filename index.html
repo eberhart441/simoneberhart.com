@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Simon Eberhart</title>
-<meta name="description" content="Simon Eberhart, engineering student at Olin College of Engineering.">
+<title>Simon Eberhart, founder of Open Dimension</title>
+<meta name="description" content="Simon Eberhart is the founder and CEO of Open Dimension, the engineering department for small factories.">
 <meta name="theme-color" content="#dce1d9" media="(max-width: 1039px)">
 <meta name="theme-color" content="#f6f5f1">
-<meta property="og:title" content="Simon Eberhart">
-<meta property="og:description" content="Engineering student at Olin College of Engineering. Robot hardware.">
+<meta property="og:title" content="Simon Eberhart, founder of Open Dimension">
+<meta property="og:description" content="Simon Eberhart is the founder and CEO of Open Dimension, the engineering department for small factories.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Sans:wght@400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="report.css?v=report8">
-<link rel="stylesheet" href="style.css?v=hunt1">
+<link rel="stylesheet" href="style.css?v=od1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <!-- Decide liquid glass before the first paint, so the card never shows the CSS or Hyalite glass first (liquid.mjs
      confirms it, and undoes this if WebGL2 turns out to be unavailable). Hyalite (the CSS refraction) is only fetched
@@ -56,15 +56,22 @@ addEventListener('click', e => {
 <div class="view"><div class="content">
   <header>
     <h1>Simon Eberhart</h1>
-    <p>I study engineering at Olin College. Most of my time goes into robot mechanisms, PCBs, and the Baja car. Before college I worked in robotics and machined aerospace parts for SpaceX, NASA, and GE.</p>
+    <p class="lede">Founder and CEO of Open Dimension. Building the engineering department for small factories.</p>
+    <p>I don't believe in physical AI. Robot intelligence will likely be solved within a decade, but it was never the bottleneck in global manufacturing output. I started Open Dimension to build what industry is really asking for.</p>
+    <p>I'm also an engineering student at Olin College, and before that I machined aerospace parts for SpaceX, NASA, and GE.</p>
     <p class="contact"><a href="mailto:seberhart@olin.edu">seberhart@olin.edu</a><a href="https://github.com/eberhart441">GitHub</a><a href="https://www.linkedin.com/in/simon-eberhart">LinkedIn</a><a href="resume/">Résumé</a></p>
   </header>
+
+  <section class="company" aria-labelledby="company">
+    <h2 id="company">Open Dimension <span>Founder and CEO</span></h2>
+    <p>Open Dimension is a compiler between physical movement and the robot that does it. You enter an object and the forces you want applied to it, and it designs a task-specific arm for that one job. The arms can only do the job they were built for, and that is how they are meant to cost a fraction of a general purpose robot. That's inference outside of the factory.</p>
+  </section>
 
   <section aria-labelledby="projects">
     <h2 id="projects">Projects</h2>
     <article data-item="arm">
       <h3><button class="open" type="button" aria-expanded="false" aria-controls="bubble">Single-motor robot arm</button> <span>since 2024</span></h3>
-      <p>A six-axis arm driven by one motor and a set of clutches. Now working toward interchangeable robotic hands.</p>
+      <p>A six-axis arm driven by one motor and a set of clutches, and the project Open Dimension grew out of.</p>
     </article>
     <article data-item="baja-sensor">
       <h3><button class="open" type="button" aria-expanded="false" aria-controls="bubble">Baja SAE fuel sensor</button> <span>2026</span></h3>
@@ -96,7 +103,7 @@ addEventListener('click', e => {
     </article>
     <article data-item="da-design">
       <h3><button class="open" type="button" aria-expanded="false" aria-controls="bubble">D.A. Design LLC</button> <span>since 2025</span></h3>
-      <p>Founder. Robotics company turning my research into products. Four provisional patents.</p>
+      <p>Founder. The company behind my earlier robotics projects, before Open Dimension. Four provisional patents.</p>
     </article>
     <article data-item="dragonfly">
       <h3><button class="open" type="button" aria-expanded="false" aria-controls="bubble">Dragonfly Engineering</button> <span>summer 2024</span></h3>
@@ -148,10 +155,10 @@ addEventListener('click', e => {
   <div class="bubble-bar" aria-hidden="true"><i></i></div>
 </aside>
 <!-- The static scene count lets the glass frame size scrolling before media loads. -->
-<script src="frame.js?v=hunt1"></script>
-<script type="module" src="study-player.mjs?v=fast1"></script>
-<script type="module" src="liquid.mjs?v=hunt1"></script>
-<script type="module" src="bubble.mjs?v=hunt1"></script>
+<script src="frame.js?v=od1"></script>
+<script type="module" src="study-player.mjs?v=od1"></script>
+<script type="module" src="liquid.mjs?v=od1"></script>
+<script type="module" src="bubble.mjs?v=od1"></script>
 <script>dispatchEvent(new Event('resize'))</script>
 </body>
 </html>
