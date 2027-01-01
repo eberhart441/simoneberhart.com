@@ -59,6 +59,7 @@
 !/studies/assets/*.png
 !/studies/assets/*.webp
 !/studies/assets/*.webm
+!/studies/assets/*.mp4
 !/tools/
 !/package.json
 !/package-lock.json

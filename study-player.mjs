@@ -2,7 +2,67 @@ const STUDY_IDS = ['pendulum', 'strandbeest', 'fivebar', 'planar-arm'];
 const WIDE_QUERY = '(min-width: 1040px)';
 const RATE = 2;                                                     // the drawings play at twice the speed they were rendered at
 
-export function createStudyPlayer({ host, video, still, manifest, win = window, doc = document, calm = true }) {
+// Safari plays the drawings' WebM but ignores its transparency: the whole square came out black, in the glass too. Where a
+// one-frame clear clip does not draw as clear, each drawing plays from an MP4 on white instead (`opaque` in the manifest), and
+// createKeyer turns the white back into transparency on a canvas that stands in for the video (liquid.mjs reads it too).
+const CLEAR_CLIP = 'data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAIJEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggEQTbuMU6uEHFO7a1OsggHz7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBNgIRMYXZmV0GETGF2ZkSJiEBpAAAAAAAAFlSua8WuAQAAAAAAADzXgQFzxYgAAAAAAAAAAZyBACK1nIN1bmSIgQCGhVZfVlA5g4EBI+ODhAX14QDgjbCBELqBEJqBAlPAgQESVMNn1HNz0WPAi2PFiAAAAAAAAAABZ8icRaOHRU5DT0RFUkSHj0xhdmMgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDAuMjAwMDAwMDAwAB9DtnVAhOeBAKDMoaWBAAAAgkmDQgAA8AD2ADgkHBlOAAAwYAAAEL/G8//8F///8igAdaGipqDugQGlm4JJg0IAAPAA9gA4JBwZTgAAMGAAABC//9PgAKCxoZOBAGQAhgBAkhwAXgAAAyAAAEJAdaGWppTugQGlj4YAQJIcAF4AAAMgAABCQPuBnBxTu2uRu4+zgQC3iveBAfGCAWnwgQM=';
+const playsTransparency = (timeout = 1500) => new Promise(resolve => {
+  const probe = document.createElement('video');
+  const done = clear => { clearTimeout(timer); probe.removeAttribute('src'); probe.load(); resolve(clear); };
+  const timer = setTimeout(done, timeout, false);
+  probe.muted = true; probe.playsInline = true; probe.preload = 'auto';
+  probe.addEventListener('error', () => done(false), { once: true });
+  probe.addEventListener('loadeddata', () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 4;
+      const ctx = c.getContext('2d'); ctx.drawImage(probe, 0, 0, 4, 4);
+      done(ctx.getImageData(1, 1, 1, 1).data[3] < 128);
+    } catch { done(false); }
+  }, { once: true });
+  probe.src = CLEAR_CLIP; probe.load();
+});
+
+// null where it can't work (no WebGL, no per-frame callback): the player then shows only the stills
+function createKeyer(host, video) {
+  if (!video.requestVideoFrameCallback) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1280;
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, depth: false });
+  if (!gl) return null;
+  const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 a; varying vec2 v; void main() { v = vec2(a.x, 1. - a.y); gl_Position = vec4(a * 2. - 1., 0., 1.); }'));
+  // ink over white is 1 - a + a * ink, so the least of the three channels says how much white shows through; what the
+  // other channels have above it is the ink's own colour. The last 1% next to white is video noise, not ink.
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 v; uniform sampler2D t;
+    void main() { vec3 c = texture2D(t, v).rgb; float m = min(c.r, min(c.g, c.b)), a = 1. - m; gl_FragColor = vec4(c - m, a) * smoothstep(.004, .016, a); }`));
+  gl.bindAttribLocation(prog, 0, 'a');
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  canvas.className = 'study-keyed';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.hidden = true;
+  video.after(canvas);
+  host.classList.add('keyed');
+  let first = null;
+  const paint = () => {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    first?.(); first = null;
+    video.requestVideoFrameCallback(paint);
+  };
+  video.requestVideoFrameCallback(paint);
+  return { canvas, afterNextFrame: callback => { first = callback; } };
+}
+
+export function createStudyPlayer({ host, video, still, manifest, win = window, doc = document, calm = true, keyer = null, stillsOnly = false }) {
   const studies = STUDY_IDS.map(id => manifest.find(study => study.id === id)).filter(Boolean);
   if (!host || !video || !still || studies.length !== STUDY_IDS.length) return null;
 
@@ -18,7 +78,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
   const wideQuery = win.matchMedia(WIDE_QUERY);
   let wide = wideQuery.matches;
   const reduceQuery = win.matchMedia('(prefers-reduced-motion: reduce)');
-  let reduced = reduceQuery.matches;
+  let reduced = stillsOnly || reduceQuery.matches;
   let hidden = doc.hidden;
   let ready = false;
   let wasPlaying = false;
@@ -48,7 +108,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
   finish(out, 'leaving', 'study-drain');
   const transition = () => {
     if (reduced || !out?.getContext || typeof host.getBoundingClientRect !== 'function') return;
-    const shown = !video.hidden && video.readyState >= 2 ? video : (!still.hidden && still.complete && still.naturalWidth ? still : null);
+    const shown = !motion.hidden && video.readyState >= 2 ? motion : (!still.hidden && still.complete && still.naturalWidth ? still : null);
     if (shown) {
       const r = host.getBoundingClientRect(), dpr = Math.min(2, win.devicePixelRatio || 1);
       out.width = Math.round(r.width * dpr); out.height = Math.round(r.height * dpr);
@@ -58,6 +118,10 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
     }
     restart(host, 'entering');
   };
+
+  // what the page shows for the video: itself, or the canvas that keys it
+  const motion = keyer ? keyer.canvas : video;
+  const hideMotion = () => { video.hidden = true; motion.hidden = true; };
 
   const setState = state => {
     host.dataset.studyState = state;
@@ -69,7 +133,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
   const showStill = (study, final = false) => {
     const token = generation;
     still.src = final ? study.poster : study.opening;
-    const swap = () => { video.hidden = true; still.hidden = false; };
+    const swap = () => { hideMotion(); still.hidden = false; };
     const later = () => { if (token === generation && video.paused !== false) swap(); };   // not if replayed meanwhile
     if (typeof still.decode === 'function' && !video.hidden) still.decode().then(later, later);
     else swap();
@@ -90,7 +154,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
     video.removeAttribute('src');
     video.preload = 'none';
     video.load();
-    video.hidden = true;
+    hideMotion();
   };
   const playSelected = token => {
     if (token !== generation || hidden || !wide || current < 0 || !ready) return;
@@ -99,8 +163,9 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
     if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {
       if (token === generation) showStill(studies[current], true);
     });
-    video.hidden = false;
-    still.hidden = true;
+    const reveal = () => { video.hidden = false; motion.hidden = false; still.hidden = true; };
+    if (keyer && motion.hidden) keyer.afterNextFrame(() => { if (token === generation && wide) reveal(); });   // the canvas still holds the last drawing
+    else reveal();
     setState('playing');
     wasPlaying = true;
   };
@@ -122,7 +187,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
     ready = false;
     wasPlaying = false;
     video.pause();
-    video.hidden = true;
+    hideMotion();
     still.hidden = false;
     still.src = study.opening;
     setState('loading');
@@ -144,7 +209,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
     for (const [name, handler] of activeMediaHandlers) video.addEventListener(name, handler);
     video.removeAttribute('src');
     video.preload = 'auto';
-    video.src = study.video;
+    video.src = keyer ? study.opaque : study.video;
     video.load();
   };
   // The scroll veil (option `calm`). A quick scroll used to start a swirl and a video load at every stretch it crossed,
@@ -211,7 +276,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
     }
   };
   const onReducedMotion = event => {
-    reduced = event.matches;
+    reduced = stillsOnly || event.matches;
     if (reduced) {
       if (current >= 0) {
         const study = studies[current];
@@ -230,7 +295,7 @@ export function createStudyPlayer({ host, video, still, manifest, win = window, 
   doc.addEventListener('visibilitychange', onVisibility);
   wideQuery.addEventListener('change', onWidth);
   reduceQuery.addEventListener('change', onReducedMotion);
-  video.hidden = true;
+  hideMotion();
   still.hidden = false;
   showStill(studies[0], true);
   if (wide) pick();
@@ -254,9 +319,13 @@ if (typeof document !== 'undefined') {
   const video = host?.querySelector('video.study-motion');
   const still = host?.querySelector('img.study-still');
   if (host && video && still) {
-    fetch(new URL('studies/assets/manifest.json', import.meta.url))
-      .then(response => { if (!response.ok) throw new Error('Study manifest unavailable'); return response.json(); })
-      .then(manifest => createStudyPlayer({ host, video, still, manifest }))
+    const manifest = fetch(new URL('studies/assets/manifest.json', import.meta.url))
+      .then(response => { if (!response.ok) throw new Error('Study manifest unavailable'); return response.json(); });
+    Promise.all([manifest, playsTransparency()])
+      .then(([manifest, transparent]) => {
+        const keyer = transparent ? null : createKeyer(host, video);
+        return createStudyPlayer({ host, video, still, manifest, keyer, stillsOnly: !transparent && !keyer });
+      })
       .catch(() => { host.dataset.studyState = 'inactive'; });
   }
 }

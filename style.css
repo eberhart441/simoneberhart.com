@@ -43,22 +43,24 @@ p { text-wrap: pretty; }
 /* the drawing's square; the third limit keeps its ink (at most 40.5% of the square from the centre, the pendulum's)
    between the panels' top and bottom edges, so none shows in the strip between a panel and the stage's border */
 .visuals { position:fixed;z-index:0;top:50%;left:calc(66vw - 40px);width:min(68vw,108vh,calc((100vh - 2 * clamp(24px, 7vh, 64px) - 12px) / .81));aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none; }
-.visuals .study-motion,.visuals .study-still { position:absolute;inset:0;width:100%;height:100%;object-fit:contain; }
+.visuals .study-motion,.visuals .study-keyed,.visuals .study-still { position:absolute;inset:0;width:100%;height:100%;object-fit:contain; }
 .visuals [hidden] { display:none !important; }
 /* the video and its still swap by visibility, not display: re-displaying an element restarts its CSS animations,
    which replayed the entrance turn when a finished clip handed over to its final still */
-.visuals .study-motion[hidden],.visuals .study-still[hidden] { display:block !important; visibility:hidden; }
+.visuals .study-motion[hidden],.visuals .study-keyed[hidden],.visuals .study-still[hidden] { display:block !important; visibility:hidden; }
+/* where the browser drops the video's transparency (Safari), .study-keyed shows it and the video itself only feeds it */
+.visuals.keyed .study-motion,.visuals.keyed .study-motion[hidden] { visibility:visible; opacity:0; }
 /* Transitions between studies (study-player.mjs). The incoming drawing opens from the centre through a soft iris
    while settling from a slight counter-rotation; the outgoing one (copied into .study-out) drains into the centre,
    drifting, turning and blurring. They overlap, so one drawing swirls into the next. */
 @property --iris { syntax:'<percentage>'; inherits:true; initial-value:130%; }
 @property --drain { syntax:'<percentage>'; inherits:false; initial-value:130%; }
-.visuals .study-motion,.visuals .study-still {
+.visuals .study-motion,.visuals .study-keyed,.visuals .study-still {
   -webkit-mask-image:radial-gradient(ellipse var(--iris) var(--iris) at 50% 50%, #000 78%, transparent 100%);
   mask-image:radial-gradient(ellipse var(--iris) var(--iris) at 50% 50%, #000 78%, transparent 100%);
 }
 .visuals.entering { animation:study-iris 2.2s cubic-bezier(.3,.05,.3,1) .25s both; }
-.visuals.entering .study-motion,.visuals.entering .study-still { animation:study-settle 1.8s cubic-bezier(.2,.7,.2,1) .3s both; }
+.visuals.entering .study-motion,.visuals.entering .study-keyed,.visuals.entering .study-still { animation:study-settle 1.8s cubic-bezier(.2,.7,.2,1) .3s both; }
 @keyframes study-iris { from { --iris:4% } to { --iris:130% } }
 @keyframes study-settle { from { transform:rotate(-7deg) scale(.94); filter:blur(2px) } to { transform:none; filter:none } }
 .visuals .study-out {
@@ -76,7 +78,7 @@ p { text-wrap: pretty; }
 .visuals { transition: opacity .55s ease; }
 .visuals.veiled { opacity: .08; transition-duration: .16s; }
 @media(prefers-reduced-motion:reduce) {
-  .visuals.entering, .visuals.entering .study-motion, .visuals.entering .study-still, .visuals .study-out.leaving { animation:none }
+  .visuals.entering, .visuals.entering .study-motion, .visuals.entering .study-keyed, .visuals.entering .study-still, .visuals .study-out.leaving { animation:none }
 }
 
 /* too narrow for the drawing and the card side by side: no drawing */

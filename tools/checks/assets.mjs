@@ -1,5 +1,6 @@
 // The existing drawing-asset check (ported from studies/verify-assets.mjs): each video is 1280x1280 at 60 fps, as long as the manifest says,
-// decodes, and has a transparent background with ink on it. Needs ffprobe/ffmpeg (on PATH, in FFMPEG_DIR, or the winget install) and sharp.
+// decodes, and has a transparent background with ink on it; its `opaque` copy (an MP4 for Safari, which drops the transparency) matches
+// it in size and length and is white where nothing is drawn. Needs ffprobe/ffmpeg (on PATH, in FFMPEG_DIR, or the winget install) and sharp.
 import assert from 'node:assert/strict';
 import {readFile, access} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
@@ -27,7 +28,7 @@ export default async function ({root}) {
   const ffprobe = findExecutable('ffprobe'), ffmpeg = findExecutable('ffmpeg'), sharp = loadSharp();
   const manifest = JSON.parse(await readFile(path.join(root, 'studies/assets/manifest.json'), 'utf8'));
   for (const study of manifest) {
-    for (const key of ['video', 'opening', 'poster']) await access(path.join(root, study[key])).catch(() => { throw new Error(`assets: ${study.id} is missing ${study[key]}`); });
+    for (const key of ['video', 'opaque', 'opening', 'poster']) await access(path.join(root, study[key])).catch(() => { throw new Error(`assets: ${study.id} is missing ${study[key]}`); });
     const file = path.join(root, study.video);
     const probe = spawnSync(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate:format=duration', '-of', 'json', file], {encoding: 'utf8'});
     assert.equal(probe.status, 0, `assets: ${study.id}: ${probe.stderr}`);
@@ -43,5 +44,18 @@ export default async function ({root}) {
     for (let i = 3; i < raw.length; i += 4) raw[i] ? drawn++ : clear++;
     assert(clear > raw.length / 8, `assets: ${study.id} has no transparent background`);
     assert(drawn > 100, `assets: ${study.id} middle frame is empty`);
+
+    const white = path.join(root, study.opaque);
+    const probed = JSON.parse(spawnSync(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,width,height:format=duration', '-of', 'json', white], {encoding: 'utf8'}).stdout);
+    assert.equal(probed.streams[0].codec_name, 'h264', `assets: ${study.id} opaque copy codec`);
+    assert.equal(probed.streams[0].width, 1280, `assets: ${study.id} opaque copy width`);
+    assert.equal(probed.streams[0].height, 1280, `assets: ${study.id} opaque copy height`);
+    assert(Math.abs(Number(probed.format.duration) - study.duration) < .05, `assets: ${study.id} opaque copy duration differs from the manifest`);
+    const shot = spawnSync(ffmpeg, ['-v', 'error', '-ss', String(study.duration / 2), '-i', white, '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', 'pipe:1'], {maxBuffer: 20 * 1024 * 1024});
+    assert.equal(shot.status, 0, `assets: ${study.id} opaque copy does not decode: ${shot.stderr}`);
+    const px = await sharp(shot.stdout).removeAlpha().raw().toBuffer();
+    let blank = 0, off = 0;
+    for (let i = 0; i < px.length; i += 3) if (!raw[i / 3 * 4 + 3]) { blank++; if (Math.min(px[i], px[i + 1], px[i + 2]) < 245) off++; }
+    assert(off < blank * .01, `assets: ${study.id} opaque copy is not white where the drawing is clear`);
   }
 }

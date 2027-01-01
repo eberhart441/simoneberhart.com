@@ -42,3 +42,12 @@ Throwaway scripts belong in the session scratch folder, never in this project fo
 
 `npm run check` runs a syntax check of every script, the drawing-player and drawing-asset checks, a page load that fails on
 any error, the panel behaviour, channel-bead and phone (touch) checks in a real browser.
+
+## Drawings in Safari
+
+Safari plays the drawings' WebM but drops its transparency, which showed as a black square. Each drawing therefore has a second
+copy, `studies/assets/<id>-white.mp4` (`opaque` in the manifest), drawn on white; `study-player.mjs` tests the browser and, where
+transparency is missing, plays that copy through a canvas that turns the white clear again. After re-rendering a drawing, make the copy again:
+
+    ffmpeg -c:v libvpx-vp9 -i X.webm -filter_complex "color=white:s=1280x1280:r=60,format=rgb24[w];[0:v]format=rgba[f];[w][f]overlay=shortest=1:format=rgb,fps=30,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" \
+      -an -c:v libx264 -preset veryslow -tune animation -crf 20 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart X-white.mp4

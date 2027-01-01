@@ -24,7 +24,7 @@ function fakeElement() {
     closest(selector) { return this.parents?.includes(selector) ? {} : null; },
   };
 }
-function setup({ isWide = true, reduced = false, calm = false } = {}) {
+function setup({ isWide = true, reduced = false, calm = false, keyer = null } = {}) {
   const host = fakeElement(), video = fakeElement(), still = fakeElement();
   video.paused = true; video.currentTime = 0;
   const listeners = new Map();
@@ -38,8 +38,26 @@ function setup({ isWide = true, reduced = false, calm = false } = {}) {
   };
   const doc = { hidden: false, documentElement: { scrollHeight: 4000 }, listeners: new Map(),
     addEventListener(name, fn) { this.listeners.set(name, fn); }, removeEventListener(name) { this.listeners.delete(name); } };
-  const player = createStudyPlayer({ host, video, still, manifest, win, doc, calm });
+  const player = createStudyPlayer({ host, video, still, manifest, win, doc, calm, keyer });
   return { host, video, still, win, doc, player, listeners };
+}
+
+// With a keyer (Safari) the opaque copy plays, and the canvas takes over from the still only once it holds the new drawing's first frame.
+media.clear();
+{
+  let paint;
+  const keyer = { canvas: fakeElement(), afterNextFrame(callback) { paint = callback; } };
+  const { video, still, win, listeners } = setup({ keyer });
+  assert.equal(video.src, 'studies/assets/pendulum-white.mp4');
+  video.dispatch('canplay');
+  assert.equal(keyer.canvas.hidden, true); assert.equal(still.hidden, false);
+  paint();
+  assert.equal(keyer.canvas.hidden, false); assert.equal(video.hidden, false); assert.equal(still.hidden, true);
+  win.scrollY = 1000; listeners.get('scroll')();
+  assert.equal(video.src, 'studies/assets/strandbeest-white.mp4');
+  assert.equal(keyer.canvas.hidden, true); assert.equal(still.hidden, false);
+  paint();                                                       // a late frame of the drawing just left
+  assert.equal(keyer.canvas.hidden, true);
 }
 
 // Initial state and scene ordering. The picker switches scene only after a margin (hysteresis), so the video does not flicker at a boundary.

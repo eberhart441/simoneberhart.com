@@ -333,7 +333,8 @@ const scrolling = nowMs => nowMs < scrollingUntil;
 const onScroll = () => { scrollingUntil = performance.now() + 200; };
 function pickInk() {
   const showVideo = video && !video.hidden && video.readyState >= 2;
-  const src = showVideo ? video : (still?.complete && still.naturalWidth ? still : null);
+  // where the browser drops the video's transparency (Safari), study-player.mjs shows the video through this canvas
+  const src = showVideo ? visuals.querySelector('.study-keyed') || video : (still?.complete && still.naturalWidth ? still : null);
   return {showVideo, src, key: showVideo ? 'video' : still?.currentSrc};
 }
 // would uploadInk copy something now? A new picture always; a new video frame only every so often: the glass shows the
